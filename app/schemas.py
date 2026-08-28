@@ -1,10 +1,15 @@
 from datetime import datetime
 from typing import Optional
+
 from pydantic import BaseModel, EmailStr
+
 from .models import RoleEnum, StatusEnum
 
 
-# ---------- User ----------
+# =========================================================
+# USER
+# =========================================================
+
 class UserCreate(BaseModel):
     name: str
     email: EmailStr
@@ -22,12 +27,20 @@ class UserOut(BaseModel):
         from_attributes = True
 
 
+# =========================================================
+# AUTH TOKEN
+# =========================================================
+
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    role: RoleEnum
 
 
-# ---------- Job ----------
+# =========================================================
+# JOB
+# =========================================================
+
 class JobCreate(BaseModel):
     title: str
     company: str
@@ -50,14 +63,17 @@ class JobOut(BaseModel):
         from_attributes = True
 
 
-# ---------- Application ----------
+# =========================================================
+# APPLICATION
+# =========================================================
+
 class ApplicationCreate(BaseModel):
     job_id: int
 
 
 class ApplicationStatusUpdate(BaseModel):
     status: StatusEnum
-    interview_time: Optional[datetime] = None  # required if status == interview
+    interview_time: Optional[datetime] = None
 
 
 class ApplicationOut(BaseModel):
@@ -68,5 +84,10 @@ class ApplicationOut(BaseModel):
     interview_time: Optional[datetime]
     created_at: datetime
 
+    # Applicant information
+    applicant_name: Optional[str] = None
+    applicant_email: Optional[EmailStr] = None
+
     class Config:
         from_attributes = True
+

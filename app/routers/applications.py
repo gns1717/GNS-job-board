@@ -8,6 +8,19 @@ from ..database import get_db
 router = APIRouter(prefix="/applications", tags=["applications"])
 
 
+def application_response(application: models.Application):
+    return {
+        "id": application.id,
+        "job_id": application.job_id,
+        "applicant_id": application.applicant_id,
+        "status": application.status,
+        "interview_time": application.interview_time,
+        "created_at": application.created_at,
+        "applicant_name": application.applicant.name if application.applicant else None,
+        "applicant_email": application.applicant.email if application.applicant else None,
+    }
+
+
 @router.post("/", response_model=schemas.ApplicationOut, status_code=201)
 def apply_to_job(
     app_in: schemas.ApplicationCreate,
@@ -35,26 +48,47 @@ def apply_to_job(
 @router.get("/me", response_model=List[schemas.ApplicationOut])
 def my_applications(
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth_utils.require_role(models.RoleEnum.applicant)),
+    current_user: models.User = Depends(
+        auth_utils.require_role(models.RoleEnum.applicant)
+    ),
 ):
-    return db.query(models.Application).filter(
-        models.Application.applicant_id == current_user.id
-    ).order_by(models.Application.created_at.desc()).all()
+    applications = (
+        db.query(models.Application)
+        .filter(models.Application.applicant_id == current_user.id)
+        .order_by(models.Application.created_at.desc())
+        .all()
+    )
+
+    return [application_response(application) for application in applications]
 
 
 @router.get("/job/{job_id}", response_model=List[schemas.ApplicationOut])
 def applicants_for_job(
     job_id: int,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth_utils.require_role(models.RoleEnum.recruiter)),
+    current_user: models.User = Depends(
+        auth_utils.require_role(models.RoleEnum.recruiter)
+    ),
 ):
     job = db.query(models.Job).filter(models.Job.id == job_id).first()
+
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    if job.recruiter_id != current_user.id:
-        raise HTTPException(status_code=403, detail="You can only view applicants for your own jobs")
 
-    return db.query(models.Application).filter(models.Application.job_id == job_id).all()
+    if job.recruiter_id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only view applicants for your own jobs",
+        )
+
+    applications = (
+        db.query(models.Application)
+        .filter(models.Application.job_id == job_id)
+        .order_by(models.Application.created_at.desc())
+        .all()
+    )
+
+    return [application_response(application) for application in applications]
 
 
 @router.patch("/{application_id}/status", response_model=schemas.ApplicationOut)
