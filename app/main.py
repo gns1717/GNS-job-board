@@ -6,8 +6,8 @@ import os
 
 # Creates tables on startup if they don't exist yet
 Base.metadata.create_all(bind=engine)
-FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
+FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:5173")
 
 app = FastAPI(
     title="Job Board & Application Tracker API",
@@ -17,7 +17,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -30,4 +30,6 @@ app.include_router(applications.router)
 
 @app.get("/")
 def root():
-    return {"message": "Job Board API is running. Visit /docs for the interactive API docs."}
+    return {
+        "message": "Job Board API is running. Visit /docs for the interactive API docs."
+    }
